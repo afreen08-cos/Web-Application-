@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaMood — Color Palette Generator</title>
+  <meta name="description" content="Generate cohesive 5-color UI palettes from moods and HSL color harmony modes with live UI previews, WCAG contrast ratios, and instant CSS/Tailwind exports." />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              bg: '#0B0F19',
+              surface: '#111827',
+              elevated: '#161E2E',
+              border: '#1F2937',
+              muted: '#94A3B8',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[#0B0F19] text-slate-100 font-sans antialiased min-h-screen selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Subtle ambient grid backdrop -->
+  <div class="studio-backdrop" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col">
+    <!-- Top Studio Header -->
+    <header class="sticky top-0 z-30 border-b border-white/[0.07] bg-[#0B0F19]/85 backdrop-blur-xl">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-lg border border-white/10 bg-[#111827] flex items-center justify-center shrink-0 overflow-hidden shadow-inner" id="brandSwatchIcon" aria-hidden="true">
+            <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
+              <span id="logoTile0" class="block"></span>
+              <span id="logoTile1" class="block"></span>
+              <span id="logoTile2" class="block"></span>
+              <span id="logoTile3" class="block"></span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 leading-none">
+              ChromaMood
+            </h1>
+            <p class="text-[11px] text-slate-400 mt-1 hidden sm:block leading-none">
+              Mood &amp; HSL Harmony Palette Studio
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="undoBtn"
+            type="button"
+            disabled
+            title="Undo previous palette"
+            aria-label="Undo previous palette"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-white/[0.09] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08] hover:text-white transition disabled:opacity-35 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </button>
+
+          <button
+            id="exportBtn"
+            type="button"
+            class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-white/[0.12] bg-white/[0.05] hover:bg-white/[0.1] text-xs sm:text-sm font-medium text-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            <svg class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            <span>Export Code</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <!-- Control Toolbar -->
+      <section aria-label="Palette generation controls" class="rounded-2xl border border-white/[0.08] bg-[#101624]/90 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+          <!-- Mood Input Form -->
+          <form id="moodForm" class="flex-1 flex flex-col sm:flex-row gap-2.5" novalidate>
+            <div class="relative flex-1">
+              <label for="moodInput" class="sr-only">Enter a mood or theme</label>
+              <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                id="moodInput"
+                type="text"
+                maxlength="60"
+                autocomplete="off"
+                placeholder="Type a mood (e.g., sunset, cyberpunk, calm study, emerald luxury)..."
+                class="w-full h-11 pl-10 pr-24 rounded-xl border border-white/[0.1] bg-[#0B0F19] text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/20 transition"
+              />
+              <button
+                type="submit"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 px-3 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.08] text-xs font-medium text-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              >
+                Apply
+              </button>
+            </div>
+          </form>
+
+          <!-- Harmony Mode Selector -->
+          <div class="flex items-center gap-1 p-1 rounded-xl border border-white/[0.08] bg-[#0B0F19] overflow-x-auto no-scrollbar shrink-0" role="radiogroup" aria-label="Color harmony mode">
+            <button type="button" data-mode="dark-ui" role="radio" aria-checked="true" class="mode-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+              Dark-UI
+            </button>
+            <button type="button" data-mode="analogous" role="radio" aria-checked="false" class="mode-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+              Analogous
+            </button>
+            <button type="button" data-mode="complementary" role="radio" aria-checked="false" class="mode-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+              Complementary
+            </button>
+            <button type="button" data-mode="triadic" role="radio" aria-checked="false" class="mode-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+              Triadic
+            </button>
+          </div>
+
+          <!-- Generate Button -->
+          <button
+            id="generateBtn"
+            type="button"
+            class="h-11 px-4 sm:px-5 rounded-xl bg-slate-100 hover:bg-white text-[#0B0F19] text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition active:scale-[0.98] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#101624] focus-visible:ring-indigo-400"
+          >
+            <svg class="w-4 h-4 generate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span>Generate</span>
+            <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[#0B0F19]/10 text-[#0B0F19]/75 border border-[#0B0F19]/15">
+              Spacebar
+            </kbd>
+          </button>
+        </div>
+
+        <!-- Feedback message for input validation / active mood status -->
+        <div id="inputFeedback" class="hidden text-xs text-amber-300/90 flex items-center gap-1.5" role="alert"></div>
+
+        <!-- Mood Preset Pills -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500 mr-1">Moods</span>
+          <div id="moodPills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </section>
+
+      <!-- Palette Meta Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 id="paletteTitle" class="text-sm font-semibold text-slate-200">
+            Emerald Luxury
+          </h2>
+          <span class="text-slate-700" aria-hidden="true">•</span>
+          <span id="paletteMeta" class="text-xs text-slate-400 font-mono">
+            Dark-UI harmony
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span id="lockedCountBadge" class="hidden px-2 py-0.5 rounded-full border border-amber-400/25 bg-amber-400/10 text-amber-300 font-medium">
+            0 locked
+          </span>
+          <span class="hidden sm:inline text-slate-500">Click any Hex or RGB value to copy</span>
+        </div>
+      </div>
+
+      <!-- 5 Interactive Swatch Cards -->
+      <section aria-label="Generated 5-color palette">
+        <div id="swatchGrid" class="swatch-container"></div>
+      </section>
+
+      <!-- Live UI Preview & WCAG Contrast Section -->
+      <section aria-label="Live UI preview and accessibility contrast" class="rounded-2xl border border-white/[0.08] bg-[#101624]/80 overflow-hidden">
+        <!-- Section Header -->
+        <div class="px-5 py-4 border-b border-white/[0.07] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+              Live UI Preview
+              <span class="text-[11px] font-normal px-2 py-0.5 rounded-full border border-white/10 bg-white/[0.04] text-slate-400">
+                Real-time
+              </span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              See how your 5 generated UI roles perform together across cards, buttons, badges, and text.
+            </p>
+          </div>
+
+          <!-- WCAG Contrast Badges -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/[0.09] bg-[#0B0F19]" id="wcagPrimaryBox">
+              <div class="text-[11px] leading-tight">
+                <span class="text-slate-400 block">WCAG Contrast</span>
+                <span class="text-slate-500 font-mono text-[10px]">BG vs Text</span>
+              </div>
+              <div class="h-6 w-px bg-white/[0.08]"></div>
+              <span id="wcagRatioValue" class="font-mono text-sm font-semibold text-slate-100 tabular-nums">--:1</span>
+              <span id="wcagLevelBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold tracking-wide">AAA</span>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-2 px-2.5 py-2 rounded-xl border border-white/[0.07] bg-[#0B0F19]/60 text-[11px]">
+              <span class="text-slate-500">Surface / Text</span>
+              <span id="wcagSurfaceRatio" class="font-mono font-medium text-slate-200 tabular-nums">--:1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Preview Canvas (styled exclusively via CSS variables from the 5 active colors) -->
+        <div id="livePreviewCanvas" class="preview-canvas p-5 sm:p-8 lg:p-10 transition-colors duration-300">
+          <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+            <!-- Sample Profile / Analytics Card -->
+            <article class="lg:col-span-7 preview-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-6">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-xl preview-primary flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
+                    NS
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="font-semibold text-base sm:text-lg preview-text leading-tight">Nora Sullivan</h3>
+                      <span class="preview-badge-secondary inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full">
+                        <span class="w-1.5 h-1.5 rounded-full preview-secondary-dot"></span>
+                        Pro Studio
+                      </span>
+                    </div>
+                    <p class="text-xs sm:text-sm preview-muted mt-0.5 truncate">Design Systems Lead · Product Analytics</p>
+                  </div>
+                </div>
+
+                <span class="preview-badge-primary text-[11px] font-mono font-semibold px-2.5 py-1 rounded-lg shrink-0">
+                  +24.8% YoY
+                </span>
+              </div>
+
+              <!-- Key Metrics Row -->
+              <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                <div class="preview-inset rounded-xl p-3 sm:p-3.5">
+                  <span class="text-[11px] preview-muted block">Active Users</span>
+                  <span class="font-mono font-semibold text-base sm:text-xl preview-text tabular-nums mt-1 block">48.2k</span>
+                </div>
+                <div class="preview-inset rounded-xl p-3 sm:p-3.5">
+                  <span class="text-[11px] preview-muted block">Conversion</span>
+                  <span class="font-mono font-semibold text-base sm:text-xl preview-primary-text tabular-nums mt-1 block">6.42%</span>
+                </div>
+                <div class="preview-inset rounded-xl p-3 sm:p-3.5">
+                  <span class="text-[11px] preview-muted block">Retention</span>
+                  <span class="font-mono font-semibold text-base sm:text-xl preview-secondary-text tabular-nums mt-1 block">94.1%</span>
+                </div>
+              </div>
+
+              <!-- Mini Analytics Chart -->
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium preview-text">Weekly Engagement</span>
+                  <div class="flex items-center gap-3 preview-muted text-[11px]">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-sm preview-primary-bg"></span> Primary
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-sm preview-secondary-bg"></span> Secondary
+                    </span>
+                  </div>
+                </div>
+                <div class="h-24 flex items-end gap-2 sm:gap-2.5 pt-2" aria-hidden="true">
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg opacity-80" style="height: 44%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg opacity-70" style="height: 30%"></span>
+                  </div>
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg opacity-85" style="height: 62%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg opacity-75" style="height: 48%"></span>
+                  </div>
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg opacity-90" style="height: 55%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg opacity-80" style="height: 65%"></span>
+                  </div>
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg opacity-95" style="height: 82%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg opacity-85" style="height: 58%"></span>
+                  </div>
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg" style="height: 94%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg" style="height: 76%"></span>
+                  </div>
+                  <div class="flex-1 flex items-end gap-1 h-full">
+                    <span class="w-1/2 rounded-t-md preview-primary-bg opacity-90" style="height: 74%"></span>
+                    <span class="w-1/2 rounded-t-md preview-secondary-bg opacity-85" style="height: 86%"></span>
+                  </div>
+                </div>
+                <div class="flex justify-between text-[10px] font-mono preview-muted px-1">
+                  <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Interactive Components Showcase -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+              <!-- Actions & Badges Card -->
+              <div class="preview-surface rounded-2xl p-5 sm:p-6 space-y-5 flex-1">
+                <div>
+                  <h3 class="font-semibold text-sm sm:text-base preview-text">Buttons &amp; Status Badges</h3>
+                  <p class="text-xs preview-muted mt-1 leading-relaxed">
+                    Evaluate visual hierarchy across interactive controls, accents, and subtle surfaces.
+                  </p>
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex flex-wrap gap-2.5">
+                  <button type="button" class="preview-btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition active:scale-[0.98]" data-preview-toast="Primary button clicked">
+                    Deploy System
+                  </button>
+                  <button type="button" class="preview-btn-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition active:scale-[0.98]" data-preview-toast="Secondary button clicked">
+                    View Specs
+                  </button>
+                  <button type="button" class="preview-btn-outline px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition active:scale-[0.98]" data-preview-toast="Outline button clicked">
+                    Share
+                  </button>
+                </div>
+
+                <!-- Badges -->
+                <div class="flex flex-wrap gap-2">
+                  <span class="preview-badge-primary px-2.5 py-1 rounded-full text-[11px] font-medium">Primary Accent</span>
+                  <span class="preview-badge-secondary px-2.5 py-1 rounded-full text-[11px] font-medium">Secondary Accent</span>
+                  <span class="preview-badge-neutral px-2.5 py-1 rounded-full text-[11px] font-medium">Token Synced</span>
+                </div>
+
+                <!-- Progress / Goal indicator -->
+                <div class="space-y-2 pt-1">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="preview-text font-medium">Quarterly Target</span>
+                    <span class="font-mono preview-muted">78%</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full preview-inset overflow-hidden">
+                    <div class="h-full rounded-full preview-progress-fill transition-all duration-300" style="width: 78%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Role Mapping Strip -->
+              <div class="preview-surface rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-semibold preview-text">Active UI Token Map</span>
+                  <span id="previewContrastNote" class="text-[11px] font-mono preview-muted"></span>
+                </div>
+                <div id="roleLegend" class="grid grid-cols-5 gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-white/[0.06] mt-8">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <span>ChromaMood · 100% client-side HSL color engine · Zero external API keys</span>
+        <span>Press <kbd class="font-mono px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-300">Space</kbd> to generate · <kbd class="font-mono px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-300">Esc</kbd> to close modal</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Export Code Modal -->
+  <div id="exportModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-panel w-full max-w-2xl rounded-2xl border border-white/[0.12] bg-[#111827] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
+        <div>
+          <h2 id="exportModalTitle" class="text-base font-semibold text-slate-100">Export Palette Code</h2>
+          <p id="exportModalSubtitle" class="text-xs text-slate-400 mt-0.5">Ready-to-copy design tokens for CSS and Tailwind.</p>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Close export modal"
+          class="w-8 h-8 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.09] text-slate-300 hover:text-white inline-flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Format Tabs -->
+      <div class="px-5 pt-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="inline-flex p-1 rounded-xl border border-white/[0.08] bg-[#0B0F19]" role="tablist" aria-label="Export formats">
+          <button type="button" role="tab" data-export-tab="css" aria-selected="true" class="export-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
+            CSS Variables (:root)
+          </button>
+          <button type="button" role="tab" data-export-tab="tailwind" aria-selected="false" class="export-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
+            Tailwind Config
+          </button>
+          <button type="button" role="tab" data-export-tab="json" aria-selected="false" class="export-tab px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
+            JSON Tokens
+          </button>
+        </div>
+
+        <button
+          id="copyExportBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-100 hover:bg-white text-[#0B0F19] text-xs font-semibold transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+          <span>Copy Snippet</span>
+        </button>
+      </div>
+
+      <!-- Mini Swatch Preview inside Modal -->
+      <div id="exportMiniBar" class="mx-5 mt-3 h-2.5 rounded-full overflow-hidden flex border border-white/[0.08]" aria-hidden="true"></div>
+
+      <!-- Code Area -->
+      <div class="p-5 overflow-auto flex-1">
+        <pre class="rounded-xl border border-white/[0.08] bg-[#0B0F19] p-4 text-xs sm:text-[13px] leading-relaxed font-mono text-slate-200 overflow-x-auto"><code id="exportCodeContent"></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Region -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-md" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
